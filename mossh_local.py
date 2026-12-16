@@ -23,11 +23,13 @@ FILES = {}
 STATE = {"items": [], "active": "", "name": "", "settings": None}
 RESULT = "Sin acciones todavía"
 LAST_PC = 0
+PREVIEW_UNTIL = 0
+PREVIEW = b""
 MAX = 150 * 1024 * 1024
 ALLOWED = {".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".png":"image/png", ".webp":"image/webp", ".mp4":"video/mp4", ".webm":"video/webm"}
 TMP = tempfile.TemporaryDirectory(prefix="mossh-")
 URL = ""
-STATIC = {"index.html","app.js","media.js","sw.js","manifest.webmanifest","icon.svg","vendor/LICENSES.txt","vendor/butterchurn-2.6.7.min.js","vendor/butterchurnPresets-2.4.7.min.js","vendor/butterchurnPresetsExtra-2.4.7.min.js","vendor/butterchurnPresetsExtra2-2.4.7.min.js","vendor/butterchurnPresetsMD1-2.4.7.min.js"}
+STATIC = {"index.html","app.js","media.js","perf.js","vendor/qrcode.min.js","vendor/LICENSE-QR.txt","sw.js","manifest.webmanifest","icon.svg","vendor/LICENSES.txt","vendor/butterchurn-2.6.7.min.js","vendor/butterchurnPresets-2.4.7.min.js","vendor/butterchurnPresetsExtra-2.4.7.min.js","vendor/butterchurnPresetsExtra2-2.4.7.min.js","vendor/butterchurnPresetsMD1-2.4.7.min.js"}
 def local_ip():
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -74,10 +76,12 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 if path == "/api/info" and self.pc():
                     return self.reply(200, {"url":URL})
+                if path == "/api/preview":
+                    return self.reply(200, PREVIEW, "image/jpeg") if PREVIEW and time.monotonic()<PREVIEW_UNTIL else self.reply(404,{})
                 if path == "/api/status":
                     return self.reply(200, {"state":STATE, "result":RESULT, "pending":len(QUEUE), "connected":time.monotonic()-LAST_PC<10})
                 if path == "/api/next" and self.pc():
-                    return self.reply(200, QUEUE[0] if QUEUE else None)
+                    return self.reply(200, {"command":QUEUE[0] if QUEUE else None,"preview":time.monotonic()<PREVIEW_UNTIL})
                 data = FILES.get(path.rsplit("/",1)[-1]) if path.startswith("/api/file/") and self.pc() else None
             if data is not None:
                 file, mime = data
@@ -105,10 +109,20 @@ class Handler(BaseHTTPRequestHandler):
         mime="application/javascript" if name.endswith(".js") else mimetypes.guess_type(name)[0] or "application/octet-stream"
         return self.reply(200,file.read_bytes(),mime)
     def do_POST(self):
-        global RESULT, LAST_PC
+        global RESULT, LAST_PC, PREVIEW_UNTIL, PREVIEW
         path=urlsplit(self.path).path
         if not self.authorized(): return self.reply(403,{"error":"Clave incorrecta"})
         try:
+            if path=="/api/preview-request":
+                with LOCK: PREVIEW_UNTIL=time.monotonic()+7
+                return self.reply(200,{"ok":True})
+            if path=="/api/preview-frame" and self.pc():
+                n=int(self.headers.get("Content-Length","0"))
+                if not 0<n<=100000: return self.reply(400,{})
+                data=self.rfile.read(n)
+                if len(data)!=n or not data.startswith(b"\xff\xd8"): return self.reply(400,{})
+                with LOCK: PREVIEW=data
+                return self.reply(200,{"ok":True})
             if path=="/api/upload":
                 name=Path(unquote(self.headers.get("X-File-Name",""))).name[:200]
                 mime=ALLOWED.get(Path(name).suffix.lower())
@@ -135,9 +149,10 @@ class Handler(BaseHTTPRequestHandler):
             data=self.read_json()
             if path=="/api/command":
                 action=data.get("action")
-                if action not in ("play","next","milk","text","adjust"): raise ValueError("Acción inválida")
+                if action not in ("play","next","milk","text","adjust","control"): raise ValueError("Acción inválida")
                 value=data.get("value")
                 if action in ("play","text") and not isinstance(value,str): raise ValueError("Texto inválido")
+                if action=="control" and (not isinstance(value,dict) or value.get("key") not in ("mode","black","rotation","brightness","perf","mediaSeconds","preset","favOnly","logo","announce")): raise ValueError("Control inválido")
                 if action=="adjust" and (not isinstance(value,dict) or not isinstance(value.get("id"),str) or not isinstance(value.get("settings"),dict)): raise ValueError("Ajuste inválido")
                 with LOCK:
                     if len(QUEUE)>=30: return self.reply(429,{"error":"Cola llena"})
@@ -145,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(202,{"message":"Enviado al PC"})
             if path=="/api/state" and self.pc():
                 with LOCK:
-                    STATE.update({k:data[k] for k in ("items","active","name","settings") if k in data})
+                    STATE.update({k:data[k] for k in ("items","active","name","settings","mode","black","rotation","brightness","perf","mediaSeconds","brandText","brandMode","projection","audio","levels","fps","adaptive","favOnly","presets","favorites") if k in data})
                     LAST_PC=time.monotonic()
                 return self.reply(200,{"ok":True})
             if path=="/api/ack" and self.pc():
