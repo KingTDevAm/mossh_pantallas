@@ -1,0 +1,65 @@
+name: MOSSH Windows Installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-installer-341]
+    paths:
+      - '.github/workflows/windows-installer.yml'
+      - 'mossh_desktop.py'
+      - 'installer/**'
+      - 'mossh_local.py'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate source server
+        shell: pwsh
+        run: |
+          python -m py_compile mossh_local.py mossh_desktop.py installer/build_windows.py
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax check failed' }
+          python mossh_desktop.py --self-test source-ok.txt
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path source-ok.txt)) { throw 'Source self-test failed' }
+      - name: Build standalone Windows application
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller==6.11.1
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
+          python installer/build_windows.py
+          if ($LASTEXITCODE -ne 0) { throw 'Bundle failed' }
+          $out = Join-Path $pwd 'bundle-ok.txt'
+          $proc = Start-Process -FilePath 'dist\MOSSHStudio\MOSSHStudio.exe' -ArgumentList @('--self-test', ('"' + $out + '"')) -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -or !(Test-Path $out)) { throw 'Frozen bundle self-test failed' }
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          & $iscc 'installer\mossh.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compile failed' }
+      - name: Verify installed application
+        shell: pwsh
+        run: |
+          $setup = Resolve-Path 'installer-output\MOSSH-Visual-Studio-Setup-3.4.1.exe'
+          $target = Join-Path $env:RUNNER_TEMP 'MOSSH-install-test'
+          $proc = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=""',('/DIR="' + $target + '"')) -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw 'Installer failed' }
+          $out = Join-Path $pwd 'installed-ok.txt'
+          $proc = Start-Process -FilePath (Join-Path $target 'MOSSHStudio.exe') -ArgumentList @('--self-test', ('"' + $out + '"')) -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -or !(Test-Path $out)) { throw 'Installed app self-test failed' }
+          Get-FileHash $setup -Algorithm SHA256 | Format-List | Out-File 'installer-output\SHA256.txt'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MOSSH-Windows-Installer-3.4.1
+          path: installer-output/*
+          if-no-files-found: error
+          retention-days: 30
