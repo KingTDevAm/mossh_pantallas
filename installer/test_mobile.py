@@ -1,17 +1,22 @@
 """Exercise the actual local server and mobile UI using Edge; no browser dependency ships."""
 import sys
+import os
+import tempfile
 import threading
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
+AUTH_TMP=tempfile.TemporaryDirectory()
+os.environ["MOSSH_AUTH_DB"]=str(Path(AUTH_TMP.name)/"accounts.sqlite3")
 import mossh_local as studio
+import mossh_accounts as accounts
 from playwright.sync_api import sync_playwright, expect
 
 server=ThreadingHTTPServer(("127.0.0.1",0),studio.Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://localhost:{server.server_port}"
-studio.URL=f"{base}/remote#key={studio.TOKEN}"
+studio.URL=f"{base}/remote#key={studio.PAIR_TOKEN}"
 try:
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="msedge",headless=True,args=["--disable-background-timer-throttling","--disable-renderer-backgrounding","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
@@ -23,7 +28,12 @@ try:
         pc.wait_for_function("typeof lanReady !== 'undefined' && lanReady",timeout=25000)
         mobile=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,device_scale_factor=1)
         mobile.on("pageerror",lambda e: errors.append(str(e)))
-        mobile.goto(studio.URL,wait_until="load")
+        invite=accounts.store().invite()
+        mobile.goto(f"{base}/remote#invite={invite}",wait_until="load")
+        mobile.locator("#user").fill("dj-test")
+        mobile.locator("#password").fill("mossh-test-password")
+        mobile.locator("#submit").click()
+        mobile.wait_for_url(f"{base}/remote",timeout=15000)
         expect(mobile.locator("#status")).to_have_text("PC conectado",timeout=20000)
         for tab in ["library","shows","brand","settings","live"]:
             mobile.locator(f".nav [data-go={tab}]").click()

@@ -52,7 +52,7 @@ def main():
     from tkinter import messagebox
     root=tk.Tk()
     root.title("MOSSH BAR | Visual Studio")
-    root.geometry("510x520")
+    root.geometry("510x575")
     root.minsize(480,490)
     root.configure(bg="#141416")
     try:
@@ -82,7 +82,7 @@ def main():
         except ValueError:
             messagebox.showerror("MOSSH","Escribe una dirección IPv4 válida.")
             return
-        studio.URL=f"http://{ip}:{PORT}/remote#key={studio.TOKEN}"
+        studio.URL=f"http://{ip}:{PORT}/remote#key={studio.PAIR_TOKEN}"
         status.set("Servidor activo · red privada" if not ip.startswith("127.") else "Modo local · conecta el PC a la red Wi-Fi")
     refresh()
     preferences=Path(os.environ.get("LOCALAPPDATA",str(Path.home())))/"KingTdev"/"MOSSH"/"launcher.json"
@@ -155,6 +155,7 @@ def main():
     tk.OptionMenu(root,browser,*options).pack(pady=(2,6))
     tk.Label(root,text="Usa el mismo navegador y perfil para conservar tus archivos.",bg="#141416",fg="#b9b9c0",wraplength=450).pack()
     tk.Button(root,text="ABRIR ESTUDIO",command=open_studio,bg="#d93023",fg="white",activebackground="#a81f16",activeforeground="white",font=("Segoe UI",13,"bold"),relief="flat",padx=24,pady=10).pack(fill="x",padx=35)
+    tk.Button(root,text="Administrar usuarios e invitaciones",command=lambda:webbrowser.open(f"http://localhost:{PORT}/accounts#key={studio.TOKEN}"),font=("Segoe UI",10),padx=12,pady=6).pack(pady=4)
     tk.Button(root,text="Copiar enlace para celular",command=copy_link,font=("Segoe UI",10),padx=12,pady=6).pack(pady=8)
     tk.Label(root,text="IP del PC (red privada)",bg="#141416",fg="#b9b9c0").pack()
     row=tk.Frame(root,bg="#141416");row.pack()
