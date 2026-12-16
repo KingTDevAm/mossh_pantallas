@@ -16,3 +16,6 @@ MP4/WebM y JPG/PNG/WebP, hasta 150 MiB y 200 archivos; compatibilidad de códec 
 
 ## Pruebas pendientes en equipo
 Reproducir archivo en salida LED, rotar y ajustar, recargar y verificar persistencia, alternar visuales, comprobar audio VirtualDJ, prueba offline y celular en la red privada.
+
+## 3.4: Rendimiento y control móvil
+Predeterminado Ligero: máximo 18 FPS y 960×540 de render, ajustado también a la calidad y proporción. Equilibrado 24/1280×720; Alto 30/1920×1080. El ajuste adaptativo usa tiempo de CPU de envío de fotogramas, no medición real de GPU. Vista previa local de la salida separada desactivada por defecto; al activarla se actualiza a 2 FPS. Celular: vista previa opcional JPEG de 320 px de ancho cada 2 s aproximadamente, no streaming; es una reconstrucción del lienzo y el texto, no captura exacta del monitor físico. Solo se genera mientras el celular la solicita. QR generado localmente; contiene la clave privada. No lo publiques. El teléfono no ejecuta Butterchurn ni decodifica videos. Prueba con VirtualDJ y ambas controladoras; no se garantiza rendimiento en un equipo sin medirlo.
