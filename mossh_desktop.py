@@ -13,7 +13,7 @@ from http.server import ThreadingHTTPServer
 import mossh_local as studio
 
 PORT = 8080
-VERSION = '3.6.0'
+VERSION = '3.6.1'
 RELEASES = 'https://github.com/KingTDevAm/mossh_pantallas/releases/latest'
 def self_test(output):
     server = ThreadingHTTPServer(("127.0.0.1",0),studio.Handler)
@@ -149,7 +149,7 @@ def main():
         server.server_close()
         root.destroy()
     tk.Label(root,text="MOSSH BAR",font=("Segoe UI",27,"bold"),fg="#f34636",bg="#141416").pack(pady=(20,0))
-    tk.Label(root,text="VISUAL STUDIO 3.6  /  DESARROLLADO POR KingTdev",font=("Segoe UI",10),fg="#b9b9c0",bg="#141416").pack()
+    tk.Label(root,text="VISUAL STUDIO 3.6.1  /  DESARROLLADO POR KingTdev",font=("Segoe UI",10),fg="#b9b9c0",bg="#141416").pack()
     tk.Label(root,textvariable=status,font=("Segoe UI",11),fg="#e6e6e6",bg="#141416").pack(pady=12)
     tk.Label(root,text="Ventana del estudio",bg="#141416",fg="#b9b9c0").pack()
     tk.OptionMenu(root,browser,*options).pack(pady=(2,6))
