@@ -100,7 +100,7 @@ def main():
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice") as reg:
                 prog=str(winreg.QueryValueEx(reg,"ProgId")[0]).lower()
                 if "chrome" in prog: return "Chrome"
-                if "mse dge".replace(" ","") in prog: return "Edge"
+                if "msedge" in prog: return "Edge"
         except OSError:
             pass
         return "Navegador habitual"
