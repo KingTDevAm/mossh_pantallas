@@ -30,6 +30,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax check failed' }
           python mossh_desktop.py --self-test source-ok.txt
           if ($LASTEXITCODE -ne 0 -or !(Test-Path source-ok.txt)) { throw 'Source self-test failed' }
+      - name: Test mobile console and PC in Edge
+        shell: pwsh
+        run: |
+          python -m pip install playwright==1.49.1
+          if ($LASTEXITCODE -ne 0) { throw 'Test dependency failed' }
+          python installer/test_mobile.py
+          if ($LASTEXITCODE -ne 0) { throw 'Mobile browser smoke test failed' }
       - name: Build standalone Windows application
         shell: pwsh
         run: |
