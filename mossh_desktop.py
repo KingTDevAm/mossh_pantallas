@@ -1,5 +1,7 @@
 """MOSSH Studio desktop launcher: no console, one local server."""
 import ipaddress
+import os
+import subprocess
 import json
 import sys
 import threading
@@ -11,7 +13,7 @@ from http.server import ThreadingHTTPServer
 import mossh_local as studio
 
 PORT = 8080
-VERSION = '3.5.0'
+VERSION = '3.6.0'
 RELEASES = 'https://github.com/KingTDevAm/mossh_pantallas/releases/latest'
 def self_test(output):
     server = ThreadingHTTPServer(("127.0.0.1",0),studio.Handler)
@@ -50,8 +52,8 @@ def main():
     from tkinter import messagebox
     root=tk.Tk()
     root.title("MOSSH BAR | Visual Studio")
-    root.geometry("500x430")
-    root.minsize(460,410)
+    root.geometry("510x520")
+    root.minsize(480,490)
     root.configure(bg="#141416")
     try:
         root.iconbitmap(str(studio.ROOT/"mossh.ico"))
@@ -83,9 +85,58 @@ def main():
         studio.URL=f"http://{ip}:{PORT}/remote#key={studio.TOKEN}"
         status.set("Servidor activo · red privada" if not ip.startswith("127.") else "Modo local · conecta el PC a la red Wi-Fi")
     refresh()
+    preferences=Path(os.environ.get("LOCALAPPDATA",str(Path.home())))/"KingTdev"/"MOSSH"/"launcher.json"
+    def find_browser(kind):
+        suffix=Path("Microsoft/Edge/Application/msedge.exe") if kind=="Edge" else Path("Google/Chrome/Application/chrome.exe")
+        for key in ("PROGRAMFILES(X86)","PROGRAMFILES","LOCALAPPDATA"):
+            folder=os.environ.get(key)
+            if folder:
+                candidate=Path(folder)/suffix
+                if candidate.is_file(): return candidate
+        return None
+    def preferred_browser():
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice") as reg:
+                prog=str(winreg.QueryValueEx(reg,"ProgId")[0]).lower()
+                if "chrome" in prog: return "Chrome"
+                if "mse dge".replace(" ","") in prog: return "Edge"
+        except OSError:
+            pass
+        return "Navegador habitual"
+    try:
+        mode=json.loads(preferences.read_text(encoding="utf-8")).get("browser","Automático")
+    except (OSError,ValueError,AttributeError):
+        mode="Automático"
+    options=["Automático","Edge","Chrome","Navegador habitual"]
+    browser=tk.StringVar(value=mode if mode in options else "Automático")
+    opened_at=[0.0]
     def open_studio():
+        import time
+        if time.monotonic()-opened_at[0]<3: return
+        if time.monotonic()-studio.LAST_PC<10:
+            messagebox.showinfo("MOSSH","El estudio ya está abierto. Usa la ventana existente para evitar dos motores gráficos.")
+            return
         refresh()
-        threading.Thread(target=webbrowser.open,args=(pc,),daemon=True).start()
+        kind=browser.get()
+        if kind=="Automático": kind=preferred_browser()
+        try:
+            preferences.parent.mkdir(parents=True,exist_ok=True)
+            preferences.write_text(json.dumps({"browser":browser.get()}),encoding="utf-8")
+        except OSError:
+            pass
+        exe=find_browser(kind) if kind in ("Edge","Chrome") else None
+        if kind in ("Edge","Chrome") and not exe:
+            messagebox.showwarning("MOSSH","No encontré ese navegador. Selecciona Navegador habitual o instala el navegador.")
+            return
+        opened_at[0]=time.monotonic()
+        if exe:
+            try:
+                subprocess.Popen([str(exe),"--app="+pc],close_fds=True)
+            except OSError as exc:
+                messagebox.showerror("MOSSH",str(exc))
+        else:
+            threading.Thread(target=webbrowser.open,args=(pc,),daemon=True).start()
     def copy_link():
         refresh()
         root.clipboard_clear()
@@ -98,8 +149,11 @@ def main():
         server.server_close()
         root.destroy()
     tk.Label(root,text="MOSSH BAR",font=("Segoe UI",27,"bold"),fg="#f34636",bg="#141416").pack(pady=(20,0))
-    tk.Label(root,text="VISUAL STUDIO 3.5  /  DESARROLLADO POR KingTdev",font=("Segoe UI",10),fg="#b9b9c0",bg="#141416").pack()
+    tk.Label(root,text="VISUAL STUDIO 3.6  /  DESARROLLADO POR KingTdev",font=("Segoe UI",10),fg="#b9b9c0",bg="#141416").pack()
     tk.Label(root,textvariable=status,font=("Segoe UI",11),fg="#e6e6e6",bg="#141416").pack(pady=12)
+    tk.Label(root,text="Ventana del estudio",bg="#141416",fg="#b9b9c0").pack()
+    tk.OptionMenu(root,browser,*options).pack(pady=(2,6))
+    tk.Label(root,text="Usa el mismo navegador y perfil para conservar tus archivos.",bg="#141416",fg="#b9b9c0",wraplength=450).pack()
     tk.Button(root,text="ABRIR ESTUDIO",command=open_studio,bg="#d93023",fg="white",activebackground="#a81f16",activeforeground="white",font=("Segoe UI",13,"bold"),relief="flat",padx=24,pady=10).pack(fill="x",padx=35)
     tk.Button(root,text="Copiar enlace para celular",command=copy_link,font=("Segoe UI",10),padx=12,pady=6).pack(pady=8)
     tk.Label(root,text="IP del PC (red privada)",bg="#141416",fg="#b9b9c0").pack()
