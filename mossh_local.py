@@ -29,7 +29,7 @@ MAX = 150 * 1024 * 1024
 ALLOWED = {".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".png":"image/png", ".webp":"image/webp", ".mp4":"video/mp4", ".webm":"video/webm"}
 TMP = tempfile.TemporaryDirectory(prefix="mossh-")
 URL = ""
-STATIC = {"index.html","app.js","media.js","perf.js","vendor/qrcode.min.js","vendor/LICENSE-QR.txt","sw.js","manifest.webmanifest","icon.svg","vendor/LICENSES.txt","vendor/butterchurn-2.6.7.min.js","vendor/butterchurnPresets-2.4.7.min.js","vendor/butterchurnPresetsExtra-2.4.7.min.js","vendor/butterchurnPresetsExtra2-2.4.7.min.js","vendor/butterchurnPresetsMD1-2.4.7.min.js"}
+STATIC = {"index.html","app.js","media.js","perf.js","shows.js","vendor/qrcode.min.js","vendor/LICENSE-QR.txt","sw.js","manifest.webmanifest","icon.svg","vendor/LICENSES.txt","vendor/butterchurn-2.6.7.min.js","vendor/butterchurnPresets-2.4.7.min.js","vendor/butterchurnPresetsExtra-2.4.7.min.js","vendor/butterchurnPresetsExtra2-2.4.7.min.js","vendor/butterchurnPresetsMD1-2.4.7.min.js"}
 def local_ip():
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -154,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
                 if action not in ("play","next","milk","text","adjust","control"): raise ValueError("Acción inválida")
                 value=data.get("value")
                 if action in ("play","text") and not isinstance(value,str): raise ValueError("Texto inválido")
-                if action=="control" and (not isinstance(value,dict) or value.get("key") not in ("mode","black","rotation","brightness","perf","mediaSeconds","preset","favOnly","logo","announce")): raise ValueError("Control inválido")
+                if action=="control" and (not isinstance(value,dict) or value.get("key") not in ("mode","black","rotation","brightness","perf","mediaSeconds","preset","favOnly","logo","announce","playlistStart","playlistHold","playlistStop","showLoad")): raise ValueError("Control inválido")
                 if action=="adjust" and (not isinstance(value,dict) or not isinstance(value.get("id"),str) or not isinstance(value.get("settings"),dict)): raise ValueError("Ajuste inválido")
                 with LOCK:
                     if len(QUEUE)>=30: return self.reply(429,{"error":"Cola llena"})
@@ -162,7 +162,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(202,{"message":"Enviado al PC"})
             if path=="/api/state" and self.pc():
                 with LOCK:
-                    STATE.update({k:data[k] for k in ("items","active","name","settings","mode","black","rotation","brightness","perf","mediaSeconds","brandText","brandMode","projection","audio","levels","fps","adaptive","favOnly","presets","favorites") if k in data})
+                    STATE.update({k:data[k] for k in ("items","active","name","settings","mode","black","rotation","brightness","perf","mediaSeconds","brandText","brandMode","projection","audio","levels","fps","adaptive","favOnly","presets","favorites","playlistPlaying","playlistHeld","playlistCount","shows") if k in data})
                     LAST_PC=time.monotonic()
                 return self.reply(200,{"ok":True})
             if path=="/api/ack" and self.pc():
