@@ -2,8 +2,12 @@
 [Setup]
 AppId={{8C52DAEF-FA91-4F55-88A1-8F1BF1427C6C}
 AppName=MOSSH Visual Studio
-AppVersion=3.4.1
-AppPublisher=MOSSH BAR
+AppVersion=3.5.0
+AppPublisher=KingTdev
+AppPublisherURL=https://github.com/KingTDevAm/mossh_pantallas
+AppUpdatesURL=https://github.com/KingTDevAm/mossh_pantallas/releases/latest
+VersionInfoCompany=KingTdev
+VersionInfoDescription=MOSSH Visual Studio - Desarrollado por KingTdev
 DefaultDirName={autopf}\MOSSH Visual Studio
 DefaultGroupName=MOSSH Visual Studio
 DisableProgramGroupPage=yes
@@ -11,7 +15,7 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\installer-output
-OutputBaseFilename=MOSSH-Visual-Studio-Setup-3.4.1
+OutputBaseFilename=MOSSH-Visual-Studio-Setup-3.5.0
 SetupIconFile=..\mossh.ico
 UninstallDisplayIcon={app}\MOSSHStudio.exe
 Compression=lzma2
