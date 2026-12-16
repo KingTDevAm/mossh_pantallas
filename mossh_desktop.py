@@ -11,6 +11,8 @@ from http.server import ThreadingHTTPServer
 import mossh_local as studio
 
 PORT = 8080
+VERSION = '3.5.0'
+RELEASES = 'https://github.com/KingTDevAm/mossh_pantallas/releases/latest'
 def self_test(output):
     server = ThreadingHTTPServer(("127.0.0.1",0),studio.Handler)
     thread=threading.Thread(target=server.serve_forever,daemon=True)
@@ -48,8 +50,8 @@ def main():
     from tkinter import messagebox
     root=tk.Tk()
     root.title("MOSSH BAR | Visual Studio")
-    root.geometry("490x360")
-    root.minsize(460,340)
+    root.geometry("500x430")
+    root.minsize(460,410)
     root.configure(bg="#141416")
     try:
         root.iconbitmap(str(studio.ROOT/"mossh.ico"))
@@ -96,7 +98,7 @@ def main():
         server.server_close()
         root.destroy()
     tk.Label(root,text="MOSSH BAR",font=("Segoe UI",27,"bold"),fg="#f34636",bg="#141416").pack(pady=(20,0))
-    tk.Label(root,text="VISUAL STUDIO  /  CONTROL LOCAL",font=("Segoe UI",10),fg="#b9b9c0",bg="#141416").pack()
+    tk.Label(root,text="VISUAL STUDIO 3.5  /  DESARROLLADO POR KingTdev",font=("Segoe UI",10),fg="#b9b9c0",bg="#141416").pack()
     tk.Label(root,textvariable=status,font=("Segoe UI",11),fg="#e6e6e6",bg="#141416").pack(pady=12)
     tk.Button(root,text="ABRIR ESTUDIO",command=open_studio,bg="#d93023",fg="white",activebackground="#a81f16",activeforeground="white",font=("Segoe UI",13,"bold"),relief="flat",padx=24,pady=10).pack(fill="x",padx=35)
     tk.Button(root,text="Copiar enlace para celular",command=copy_link,font=("Segoe UI",10),padx=12,pady=6).pack(pady=8)
@@ -105,6 +107,30 @@ def main():
     tk.Entry(row,textvariable=ipvar,width=18).pack(side="left",padx=4)
     tk.Button(row,text="Detectar",command=lambda:(ipvar.set(detect()),refresh())).pack(side="left",padx=4)
     tk.Label(root,text="Escanea el QR dentro del estudio. Mantén esta ventana abierta.\nNo publiques el enlace ni uses una red pública.",fg="#b9b9c0",bg="#141416",justify="center",wraplength=430).pack(pady=12)
+    def updates():
+        status.set("Consultando versión disponible…")
+        def check():
+            try:
+                req=urllib.request.Request("https://api.github.com/repos/KingTDevAm/mossh_pantallas/releases/latest",headers={"User-Agent":"MOSSH-KingTdev"})
+                with urllib.request.urlopen(req,timeout=8) as res:
+                    data=json.load(res)
+                tag=data.get("tag_name","").lstrip("v")
+                def parts(value):
+                    return tuple(int(x) for x in value.split("."))
+                newer=parts(tag)>parts(VERSION)
+                msg=("Versión "+tag+" disponible. Cierra el estudio antes de instalarla." if newer else "Ya tienes la versión más reciente.")
+            except Exception:
+                msg="No se pudo consultar la versión. Puedes abrir las publicaciones manualmente."
+                newer=True
+            def finish():
+                status.set("Servidor activo")
+                if newer and messagebox.askyesno("Actualizaciones",msg+"\n¿Abrir descargas?"):
+                    webbrowser.open(RELEASES)
+                elif not newer:
+                    messagebox.showinfo("Actualizaciones",msg)
+            root.after(0,finish)
+        threading.Thread(target=check,daemon=True).start()
+    tk.Button(root,text="Buscar actualizaciones",command=updates,font=("Segoe UI",10),padx=12,pady=6).pack(pady=4)
     root.protocol("WM_DELETE_WINDOW",close)
     root.after(400,open_studio)
     root.mainloop()
