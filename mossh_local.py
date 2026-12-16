@@ -114,7 +114,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized(): return self.reply(403,{"error":"Clave incorrecta"})
         try:
             if path=="/api/preview-request":
-                with LOCK: PREVIEW_UNTIL=time.monotonic()+7
+                with LOCK:
+                    if time.monotonic()>=PREVIEW_UNTIL: PREVIEW=b""
+                    PREVIEW_UNTIL=time.monotonic()+7
                 return self.reply(200,{"ok":True})
             if path=="/api/preview-frame" and self.pc():
                 n=int(self.headers.get("Content-Length","0"))
