@@ -1,0 +1,18 @@
+# MOSSH Visual Studio 3.3 — Media Studio y control local
+
+GitHub Pages permite importar imágenes y videos locales sin servidor. Los archivos permanecen en IndexedDB, por origen. Los perfiles de GitHub Pages y localhost son distintos: exporta/importa el perfil si migras y vuelve a cargar los archivos originales.
+
+## Control desde celular
+1. Descarga y descomprime el repositorio. Instala Python 3.8+ si no lo tienes.
+2. Ejecuta INICIAR_MOSSH.bat o `python mossh_local.py` en PowerShell.
+3. Abre el enlace de PC que imprime el programa. Conecta VB-CABLE / CABLE Output y HDMI como antes.
+4. Celular y PC en la misma red Wi-Fi privada. Abre en el celular el enlace privado que imprime el servidor. Windows Firewall: permitir solo redes privadas, no públicas. Si la IP no coincide, usa `ipconfig` y `python mossh_local.py --ip 192.168.x.x` con la IP real.
+5. Envía archivos, selecciona uno y ajusta escala, rotación, posición, ajuste y estilo. También puedes actualizar el texto frontal.
+
+No necesitas acceso a internet ni un cable de audio nuevo si el audio VirtualDJ ya está funcionando en el PC. El celular no recibe ni transmite el audio del DJ. El servidor HTTP local utiliza una clave aleatoria por ejecución; no lo expongas a internet ni lo uses en redes públicas. No es un servicio multiusuario con autenticación empresarial. Los archivos en tránsito se eliminan tras la confirmación del PC; los definitivos se guardan en IndexedDB. Guarda los originales.
+
+## Límites
+MP4/WebM y JPG/PNG/WebP, hasta 150 MiB y 200 archivos; compatibilidad de códec y cuota dependen del navegador. Los videos se reproducen sin sonido. No se importan presets .milk/JSON ejecutables. El modo mixto intercala visuales con la biblioteca Butterchurn existente; los efectos sobre archivos son movimiento, pulso y composición, no conversión a presets MilkDrop.
+
+## Pruebas pendientes en equipo
+Reproducir archivo en salida LED, rotar y ajustar, recargar y verificar persistencia, alternar visuales, comprobar audio VirtualDJ, prueba offline y celular en la red privada.
