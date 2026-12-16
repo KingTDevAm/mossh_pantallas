@@ -138,7 +138,7 @@ class Handler(BaseHTTPRequestHandler):
                 if action not in ("play","next","milk","text","adjust"): raise ValueError("Acción inválida")
                 value=data.get("value")
                 if action in ("play","text") and not isinstance(value,str): raise ValueError("Texto inválido")
-                if action=="adjust" and not isinstance(value,dict): raise ValueError("Ajuste inválido")
+                if action=="adjust" and (not isinstance(value,dict) or not isinstance(value.get("id"),str) or not isinstance(value.get("settings"),dict)): raise ValueError("Ajuste inválido")
                 with LOCK:
                     if len(QUEUE)>=30: return self.reply(429,{"error":"Cola llena"})
                     QUEUE.append({"id":uuid.uuid4().hex,"action":action,"value":value})
