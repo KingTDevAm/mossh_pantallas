@@ -5,3 +5,7 @@ Los datos del navegador dependen del origen y perfil: mantén el mismo navegador
 
 ## Compilación
 El workflow MOSSH Windows Installer ejecuta pruebas de servidor con Python, empaqueta PyInstaller, compila Inno Setup, realiza una instalación silenciosa en un Windows de prueba y verifica los recursos y la API del ejecutable instalado. No valida la GPU, HDMI, VirtualDJ ni el firewall físico del bar. El artefacto contiene el Setup y su SHA256.
+
+## Actualizaciones 3.5.0 — KingTdev
+Cierra MOSSH y sus pestañas antes de ejecutar el nuevo Setup. El AppId, la ruta de instalación y localhost:8080 se conservan. No se borran los datos de navegador. Conserva copias de los originales y exporta los perfiles. Buscar actualizaciones consulta solo cuando se pulsa; abre la página oficial de releases, no instala mientras está sonando música. Los releases de main se publican solo tras las pruebas del instalador. No se requiere GitHub Actions para descargar un release público.
+Nuevas listas ordenadas, duración individual, pausa de rotación, perfiles de show, editor de posición y control móvil. Pendientes: respaldo masivo de medios, programación horaria, múltiples capas independientes y pruebas físicas.
