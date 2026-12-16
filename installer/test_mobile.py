@@ -2,7 +2,8 @@
 import sys
 import threading
 from pathlib import Path
-from http.server import ThreadingHTTPServer
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent))
 import mossh_local as studio
 from playwright.sync_api import sync_playwright, expect
@@ -13,10 +14,11 @@ base=f"http://localhost:{server.server_port}"
 studio.URL=f"{base}/remote#key={studio.TOKEN}"
 try:
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(channel="msedge",headless=True,args=["--disable-background-timer-throttling","--disable-renderer-backgrounding","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+        browser=pw.chromium.launch(channel="msedge",headless=True,args=["--disable-background-timer-throttling","--disable-renderer-backgrounding","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"])
         pc=browser.new_page(viewport={"width":1280,"height":900})
         errors=[]
         pc.on("pageerror",lambda e: errors.append(str(e)))
+        pc.context.grant_permissions(["microphone"],origin=base)
         pc.goto(f"{base}/#key={studio.TOKEN}",wait_until="load")
         pc.wait_for_function("typeof lanReady !== 'undefined' && lanReady",timeout=25000)
         mobile=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,device_scale_factor=1)
@@ -43,6 +45,37 @@ try:
         expect(mobile.locator("#rotationToggle")).to_have_text("Reanudar rotación",timeout=15000)
         mobile.locator("#rotationToggle").click()
         pc.wait_for_function("rotationPaused === false",timeout=15000)
+        pc.locator("#connect").click()
+        pc.wait_for_function("!!stream && ac.state === 'running'",timeout=15000)
+        mobile.locator(".nav [data-go=settings]").click()
+        mobile.wait_for_function("document.querySelector('#audioInput').options.length > 1",timeout=15000)
+        mobile.locator("#audioInput").select_option(index=1)
+        mobile.locator("#audioStop").click()
+        pc.wait_for_function("stream === null",timeout=15000)
+        mobile.locator("#audioConnect").click()
+        pc.wait_for_function("!!stream",timeout=15000)
+        static=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(studio.ROOT)))
+        threading.Thread(target=static.serve_forever,daemon=True).start()
+        try:
+            pwa=browser.new_page(viewport={"width":390,"height":844},has_touch=True)
+            pwa.on("pageerror",lambda e: errors.append(str(e)))
+            pwa.goto(f"http://localhost:{static.server_port}/mobile/")
+            private_url="http://192.168.1.5:8080/remote#key=abcdefghijklmnopqrstuvwxyz"
+            pwa.locator("#link").fill("https://example.com/remote#key=abcdefghijklmnopqrstuvwxyz")
+            pwa.locator("#connect").click()
+            expect(pwa.locator("#saved")).to_be_hidden()
+            pwa.locator("#remember").check()
+            pwa.locator("#link").fill(private_url)
+            pwa.locator("#connect").click()
+            expect(pwa.locator("#open")).to_have_attribute("href",private_url)
+            pwa.reload()
+            expect(pwa.locator("#open")).to_have_attribute("href",private_url)
+            pwa.locator("#forget").click()
+            expect(pwa.locator("#saved")).to_be_hidden()
+            pwa.wait_for_function("!!navigator.serviceWorker.controller",timeout=15000)
+        finally:
+            static.shutdown()
+            static.server_close()
         assert not errors, errors
         browser.close()
         print("Actual Edge PC/mobile smoke passed: navigation, blackout, brand, pause, no uncaught JS errors.")
