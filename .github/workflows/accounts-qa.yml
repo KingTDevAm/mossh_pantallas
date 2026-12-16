@@ -1,0 +1,19 @@
+name: Local accounts QA
+on:
+  push:
+    branches: ['security/invitations-local']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  accounts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile mossh_accounts.py mossh_local.py mossh_desktop.py installer/test_mobile.py
+      - run: python installer/test_accounts.py
+      - run: python mossh_desktop.py --self-test /tmp/mossh-self-test.txt
