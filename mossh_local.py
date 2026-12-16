@@ -155,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
                 if action not in ("play","next","milk","text","adjust","control"): raise ValueError("Acción inválida")
                 value=data.get("value")
                 if action in ("play","text") and not isinstance(value,str): raise ValueError("Texto inválido")
-                if action=="control" and (not isinstance(value,dict) or value.get("key") not in ("mode","black","rotation","brightness","perf","mediaSeconds","preset","favOnly","logo","announce","playlistStart","playlistHold","playlistStop","showLoad","test","gain","blend","quality","palette","favorite","brandConfig","brandMessages","playlistEdit","showSave","rotationPaused")): raise ValueError("Control inválido")
+                if action=="control" and (not isinstance(value,dict) or value.get("key") not in ("mode","black","rotation","brightness","perf","mediaSeconds","preset","favOnly","logo","announce","playlistStart","playlistHold","playlistStop","showLoad","test","gain","blend","quality","palette","favorite","brandConfig","brandMessages","playlistEdit","showSave","rotationPaused","audioConnect","audioStop")): raise ValueError("Control inválido")
                 if action=="adjust" and (not isinstance(value,dict) or not isinstance(value.get("id"),str) or not isinstance(value.get("settings"),dict)): raise ValueError("Ajuste inválido")
                 with LOCK:
                     if len(QUEUE)>=30: return self.reply(429,{"error":"Cola llena"})
@@ -164,7 +164,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(202,{"message":"Enviado al PC","id":ident})
             if path=="/api/state" and self.pc():
                 with LOCK:
-                    STATE.update({k:data[k] for k in ("items","active","name","settings","mode","black","rotation","brightness","perf","mediaSeconds","brandText","brandMode","projection","audio","levels","fps","adaptive","favOnly","presets","favorites","playlistPlaying","playlistHeld","playlistCount","shows","test","quality","gain","blend","palette","brandConfig","playlist","playlistIndex","rotationPaused") if k in data})
+                    STATE.update({k:data[k] for k in ("items","active","name","settings","mode","black","rotation","brightness","perf","mediaSeconds","brandText","brandMode","projection","audio","levels","fps","adaptive","favOnly","presets","favorites","playlistPlaying","playlistHeld","playlistCount","shows","test","quality","gain","blend","palette","brandConfig","playlist","playlistIndex","rotationPaused","audioRunning","audioLabel","audioInputs","audioSelected","audioStatus") if k in data})
                     LAST_PC=time.monotonic()
                 return self.reply(200,{"ok":True})
             if path=="/api/ack" and self.pc():
