@@ -1,0 +1,25 @@
+{
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/gateway?view=home"
+    },
+    {
+      "source": "/studio",
+      "destination": "/api/gateway?asset=index.html"
+    },
+    {
+      "source": "/studio/",
+      "destination": "/api/gateway?asset=index.html"
+    },
+    {
+      "source": "/studio/:asset*",
+      "destination": "/api/gateway?asset=:asset*"
+    }
+  ],
+  "functions": {
+    "api/gateway.js": {
+      "maxDuration": 30
+    }
+  }
+}
