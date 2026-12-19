@@ -1,7 +1,7 @@
 const ENDPOINT="https://emhcsxxvhtsmtfnzzjgu.supabase.co/functions/v1/mossh-visuals-auth";
-const RAW="https://raw.githubusercontent.com/KingTDevAm/mossh_pantallas/d4f80c7c4d75968cac5ed5cb49797dda7eb53e67/";
+const RAW="https://raw.githubusercontent.com/KingTDevAm/mossh_pantallas/8ef2ea610882db90f4917c866a54b351d2712076/";
 const COOKIE="__Host-mossh_visuals";
-const assets=new Set(["index.html","app.js","media.js","perf.js","shows.js","icon.svg","vendor/qrcode.min.js","vendor/LICENSE-QR.txt","vendor/LICENSES.txt","vendor/butterchurn-2.6.7.min.js","vendor/butterchurnPresets-2.4.7.min.js","vendor/butterchurnPresetsExtra-2.4.7.min.js","vendor/butterchurnPresetsExtra2-2.4.7.min.js","vendor/butterchurnPresetsMD1-2.4.7.min.js"]);
+const assets=new Set(["index.html","app.js","mapping.js","media.js","perf.js","shows.js","icon.svg","vendor/qrcode.min.js","vendor/LICENSE-QR.txt","vendor/LICENSES.txt","vendor/butterchurn-2.6.7.min.js","vendor/butterchurnPresets-2.4.7.min.js","vendor/butterchurnPresetsExtra-2.4.7.min.js","vendor/butterchurnPresetsExtra2-2.4.7.min.js","vendor/butterchurnPresetsMD1-2.4.7.min.js"]);
 const actions=new Set(["login","register","me","logout","invite","list","suspend","activate","revoke_sessions","revoke_invite","issue_reset","redeem_reset"]);
 function token(req){const m=(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="));const v=m?.slice(COOKIE.length+1)||"";return /^[a-f0-9]{64}$/.test(v)?v:""}
 function cookie(v,max){return COOKIE+"="+v+"; Max-Age="+max+"; Path=/; HttpOnly; Secure; SameSite=Strict"}
