@@ -11,6 +11,7 @@ on:
       - 'index.html'
       - '*.js'
       - 'remote.html'
+      - 'tests/**'
       - 'vendor/**'
       - 'mobile/**'
 permissions:
@@ -38,6 +39,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Test dependency failed' }
           python installer/test_mobile.py
           if ($LASTEXITCODE -ne 0) { throw 'Mobile browser smoke test failed' }
+          python tests/test_mapping.py
+          if ($LASTEXITCODE -ne 0) { throw 'Compositor browser integration failed' }
       - name: Build standalone Windows application
         shell: pwsh
         run: |
@@ -61,7 +64,7 @@ jobs:
       - name: Verify installed application
         shell: pwsh
         run: |
-          $setup = Resolve-Path 'installer-output\MOSSH-Visual-Studio-Setup-3.6.1.exe'
+          $setup = Resolve-Path 'installer-output\MOSSH-Visual-Studio-Setup-3.7.0.exe'
           $target = Join-Path $env:RUNNER_TEMP 'MOSSH-install-test'
           $proc = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=""',('/DIR="' + $target + '"')) -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw 'Installer failed' }
@@ -71,7 +74,7 @@ jobs:
           Get-FileHash $setup -Algorithm SHA256 | Format-List | Out-File 'installer-output\SHA256.txt'
       - uses: actions/upload-artifact@v4
         with:
-          name: MOSSH-Windows-Installer-3.6.1
+          name: MOSSH-Windows-Installer-3.7.0
           path: installer-output/*
           if-no-files-found: error
           retention-days: 30
@@ -85,15 +88,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: MOSSH-Windows-Installer-3.6.1
+          name: MOSSH-Windows-Installer-3.7.0
           path: installer-output
       - name: Publish verified installer
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = 'v3.6.1'
+          $tag = 'v3.7.0'
           gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
           if ($LASTEXITCODE -eq 0) { throw 'Version already published; increment version for a new release' }
-          gh release create $tag 'installer-output/MOSSH-Visual-Studio-Setup-3.6.1.exe' 'installer-output/SHA256.txt' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'MOSSH Visual Studio 3.6.1 | KingTdev' --notes 'Windows x64. Desarrollado por KingTdev. Conserva localhost:8080 y el perfil del navegador. Cierra el programa antes de actualizar. Instalador sin firma digital.' --latest
+          gh release create $tag 'installer-output/MOSSH-Visual-Studio-Setup-3.7.0.exe' 'installer-output/SHA256.txt' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'MOSSH Visual Studio 3.7.0 | KingTdev' --notes 'Windows x64. Desarrollado por KingTdev. Conserva localhost:8080 y el perfil del navegador. Cierra el programa antes de actualizar. Instalador sin firma digital.' --latest
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
